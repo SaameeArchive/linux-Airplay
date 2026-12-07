@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Picture-in-Picture</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="island-body">
+  <div id="pipShell" class="pip-shell">
+    <img id="pipVideo" class="pip-video" alt="AirPlay Video" draggable="false" />
+    <div id="pipWaiting" class="pip-waiting">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"></path>
+        <polygon points="12 15 17 21 7 21 12 15"></polygon>
+      </svg>
+      <span>Waiting for AirPlay video…</span>
+    </div>
+
+    <div class="pip-overlay">
+      <div class="pip-top-bar">
+        <span class="pip-badge">PiP</span>
+        <div class="pip-top-actions">
+          <button id="pipRestore" class="pip-btn" title="Back to Main Player">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+          </button>
+          <button id="pipClose" class="pip-btn" title="Close PiP">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="pip-center-bar">
+        <button id="pipPlay" class="pip-play-btn" title="Play / Pause">
+          <svg id="pipPlayIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+      </div>
+
+      <div id="pipResize" class="pip-resize" title="Drag to resize">
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <line x1="11" y1="5" x2="5" y2="11"></line>
+          <line x1="11" y1="9" x2="9" y2="11"></line>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <script src="pip.js"></script>
+</body>
+</html>

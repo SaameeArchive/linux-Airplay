@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux AirPlay</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <!-- Left: Main Editorial Player -->
+    <main class="player-pane">
+      <div class="top-bar">
+        <div id="connPill" class="conn-pill">
+          <span class="conn-dot"></span>
+          <span id="connLabel">Checking…</span>
+        </div>
+
+        <div class="top-actions">
+          <div class="volume-wrap">
+            <button id="volBtn" class="icon-btn" title="Output Volume (Up/Down/M)">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+            </button>
+            <div id="volPopover" class="volume-popover">
+              <button id="muteBtn" class="icon-btn" title="Mute / Unmute (M)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+              </button>
+              <input id="volRange" class="vol-range" type="range" min="0" max="150" value="100" />
+              <span id="volText" class="vol-text">—</span>
+            </div>
+          </div>
+
+          <button id="airplayBtn" class="icon-btn" title="AirPlay Video Receiver (UxPlay)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"></path>
+              <polygon points="12 15 17 21 7 21 12 15"></polygon>
+            </svg>
+          </button>
+
+          <button id="panelBtn" class="icon-btn" title="Lyrics, Transcript & Show Notes (L)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+          </button>
+
+          <button id="islandBtn" class="icon-btn" title="Dynamic Island Mode (I)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="6" rx="3"></rect>
+              <rect x="3" y="14" width="18" height="6" rx="2" opacity="0.4"></rect>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero -->
+      <section class="hero">
+        <div id="artBox" class="artwork-box">
+          <img id="artImg" alt="Media Artwork" draggable="false" />
+          <img id="airplayVideo" class="airplay-video" alt="AirPlay Video" draggable="false" />
+          <svg class="artwork-fallback" width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+          <span id="scrubBadge" class="scrub-badge">SEEKING…</span>
+          <button id="pipBtn" class="art-pip-btn" title="Picture-in-Picture (P)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="15" rx="2"></rect>
+              <rect x="11" y="10" width="9" height="7" rx="1" fill="currentColor" stroke="none"></rect>
+            </svg>
+          </button>
+        </div>
+
+        <div class="hero-right">
+          <div id="eyebrow" class="eyebrow">Connect via Bluetooth or AirPlay</div>
+          <h1 id="epTitle" class="episode-title">No iPhone Connected</h1>
+
+          <div class="controls-row">
+            <button id="rwBtn" class="icon-btn" title="Tap: -15s · Hold: Rewind" disabled>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+                <text x="12" y="15.2" text-anchor="middle" fill="currentColor" stroke="none" font-size="7.5" font-weight="700" font-family="Inter, system-ui, sans-serif">15</text>
+              </svg>
+            </button>
+
+            <button id="playBtn" class="play-btn" title="Play / Pause (Space)" disabled>
+              <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+            </button>
+
+            <button id="ffBtn" class="icon-btn" title="Tap: +30s · Hold: Fast Forward" disabled>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+                <text x="12" y="15.2" text-anchor="middle" fill="currentColor" stroke="none" font-size="7.5" font-weight="700" font-family="Inter, system-ui, sans-serif">30</text>
+              </svg>
+            </button>
+          </div>
+
+          <div class="seek-wrap">
+            <div id="seekTrack" class="seek-track disabled">
+              <div class="seek-rail">
+                <div id="seekFill" class="seek-fill"></div>
+                <div id="seekThumb" class="seek-thumb"></div>
+              </div>
+            </div>
+            <div class="time-row">
+              <span id="elapsedLabel">00:00</span>
+              <button id="totalBtn" class="time-toggle" title="Toggle remaining time">00:00</button>
+            </div>
+          </div>
+
+          <div id="liveCuePill" class="live-cue-pill"></div>
+        </div>
+      </section>
+
+      <!-- Up Next -->
+      <section class="up-next">
+        <div class="up-next-heading">Up Next</div>
+        <div id="upNextList" class="up-next-list">
+          <div class="up-next-desc">Connect &amp; play media to see what's up next</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right: Lyrics / Transcript & Show Notes -->
+    <aside id="infoPanel" class="info-panel">
+      <div class="tab-strip">
+        <button id="tabSubsBtn" class="tab-btn active">Lyrics &amp; Transcript</button>
+        <button id="tabNotesBtn" class="tab-btn">Show Notes</button>
+      </div>
+      <div id="sourceCaption" class="source-caption"></div>
+      <div id="tabSubs" class="tab-scroll"></div>
+      <div id="tabNotes" class="tab-scroll" style="display:none;"></div>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
