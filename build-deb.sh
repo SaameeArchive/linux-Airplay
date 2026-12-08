@@ -39,7 +39,7 @@ Exec=/usr/bin/linux-airplay
 Icon=linux-airplay
 Terminal=false
 Categories=AudioVideo;Audio;Video;Player;GTK;
-StartupWMClass=com.local.PodcastMiniPlayer
+StartupWMClass=linux-airplay
 EOF
 
 cat > "$STAGE/DEBIAN/control" <<EOF

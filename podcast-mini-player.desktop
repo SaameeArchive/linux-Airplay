@@ -2,8 +2,8 @@
 Type=Application
 Name=Linux AirPlay
 Comment=Compact Linux AirPlay video receiver and Bluetooth media controller
-Exec=/home/saamee/Desktop/Project-zero/Linux-Airplay/podcast_mini_player.py
-Icon=/home/saamee/Desktop/Project-zero/Linux-Airplay/assets/linux-airplay.svg
+Exec=/home/saamee/Desktop/Project-zero/linux-Airplay/podcast_mini_player.py
+Icon=/home/saamee/Desktop/Project-zero/linux-Airplay/assets/linux-airplay.svg
 Terminal=false
 Categories=AudioVideo;Audio;Player;GTK;
-StartupWMClass=com.local.PodcastMiniPlayer
+StartupWMClass=linux-airplay

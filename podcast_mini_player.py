@@ -10,6 +10,7 @@ import json
 import math
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -219,9 +220,17 @@ def path_to_file_uri(path):
 class PodcastMiniPlayer(Adw.Application):
     def __init__(self):
         super().__init__(
-            application_id="com.local.PodcastMiniPlayer",
+            application_id="com.local.LinuxAirPlay",
             flags=Gio.ApplicationFlags.DEFAULT_FLAGS,
         )
+        self._shutting_down = False
+        self.poll_timer_id = None
+        self.window = None
+        self.island_win = None
+        self.pip_win = None
+        self.main_wv = None
+        self.island_wv = None
+        self.pip_wv = None
         self.path = None
         self.is_playing = False
         self.is_muted = False
@@ -303,8 +312,57 @@ class PodcastMiniPlayer(Adw.Application):
         except Exception:
             return None, None, None
 
+    def _on_unix_signal(self):
+        self._quit_app()
+        return GLib.SOURCE_REMOVE
+
+    def _on_window_close_request(self, _win):
+        self._quit_app()
+        return True
+
+    def _quit_app(self):
+        if self._shutting_down:
+            return
+        self._shutting_down = True
+        self._cancel_seek()
+        self.scrub_cancel_event.set()
+        for attr in ("poll_timer_id", "volume_timer_id", "island_leave_timer_id", "island_anim_timer_id"):
+            tid = getattr(self, attr, None)
+            if tid:
+                try:
+                    GLib.source_remove(tid)
+                except Exception:
+                    pass
+                setattr(self, attr, None)
+        self._stop_airplay(notify=False)
+        if self.mjpeg_server:
+            try:
+                self.mjpeg_server.server_close()
+            except Exception:
+                pass
+            self.mjpeg_server = None
+        self.main_loaded = False
+        self.island_loaded = False
+        self.pip_loaded = False
+        for attr in ("island_win", "pip_win", "window"):
+            win = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if win is not None:
+                try:
+                    win.destroy()
+                except Exception:
+                    pass
+        self.quit()
+
     def do_shutdown(self):
-        self._stop_airplay()
+        self._shutting_down = True
+        self._stop_airplay(notify=False)
+        if self.mjpeg_server:
+            try:
+                self.mjpeg_server.server_close()
+            except Exception:
+                pass
+            self.mjpeg_server = None
         if self._x11 and self._x11_dpy:
             try:
                 self._x11.XCloseDisplay(self._x11_dpy)
@@ -315,11 +373,14 @@ class PodcastMiniPlayer(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
+        Gtk.Window.set_default_icon_name("linux-airplay")
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         quit_action = Gio.SimpleAction.new("quit", None)
-        quit_action.connect("activate", lambda *_: self.quit())
+        quit_action.connect("activate", lambda *_: self._quit_app())
         self.add_action(quit_action)
         self.set_accels_for_action("app.quit", ["<Primary>q"])
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, self._on_unix_signal)
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, self._on_unix_signal)
 
     def _make_webview(self, html_filename, on_message, transparent=False):
         ucm = WebKit.UserContentManager()
@@ -380,11 +441,12 @@ class PodcastMiniPlayer(Adw.Application):
 
         self._build_island_window()
         self._build_pip_window()
+        win.connect("close-request", self._on_window_close_request)
         win.connect("realize", self._on_main_window_realized)
         win.present()
 
         self._schedule_poll()
-        GLib.timeout_add_seconds(1, self._schedule_poll)
+        self.poll_timer_id = GLib.timeout_add_seconds(1, self._schedule_poll)
 
     def _on_main_load_changed(self, _wv, event):
         if event == WebKit.LoadEvent.FINISHED:
@@ -393,10 +455,12 @@ class PodcastMiniPlayer(Adw.Application):
             self._push_state_to_ui()
 
     def _eval_js(self, wv, loaded, js_code):
-        if loaded and wv:
+        if not self._shutting_down and loaded and wv:
             wv.evaluate_javascript(js_code, -1, None, None, None, None)
 
     def _push_state_to_ui(self):
+        if self._shutting_down:
+            return
         payload = json.dumps(
             {
                 "connected": bool(self.path),
@@ -426,6 +490,8 @@ class PodcastMiniPlayer(Adw.Application):
         )
 
     def _push_media_to_ui(self):
+        if self._shutting_down:
+            return
         info = self.current_info
         payload = json.dumps(
             {
@@ -536,6 +602,7 @@ class PodcastMiniPlayer(Adw.Application):
         drag.connect("drag-end", self._on_pip_drag_end)
         win.add_controller(drag)
 
+        win.connect("close-request", self._on_window_close_request)
         win.connect("realize", lambda *_: GLib.idle_add(self._apply_pip_geometry))
 
     def _on_pip_load_changed(self, _wv, event):
@@ -834,7 +901,7 @@ class PodcastMiniPlayer(Adw.Application):
         self._push_state_to_ui()
         return False
 
-    def _stop_airplay(self):
+    def _stop_airplay(self, notify=True):
         if self.airplay_proc and self.airplay_proc.poll() is None:
             try:
                 self.airplay_proc.terminate()
@@ -848,7 +915,8 @@ class PodcastMiniPlayer(Adw.Application):
         self.airplay_status = "off"
         self.airplay_video_active = False
         self.airplay_stream_url = ""
-        self._push_state_to_ui()
+        if notify:
+            self._push_state_to_ui()
 
     # ---------- Dynamic Island (Edge-Snapping, 60fps XShape Morph) ----------
 
@@ -900,6 +968,7 @@ class PodcastMiniPlayer(Adw.Application):
         drag.connect("drag-end", self._on_island_drag_end)
         win.add_controller(drag)
 
+        win.connect("close-request", self._on_window_close_request)
         win.connect("realize", lambda *_: GLib.idle_add(self._apply_island_geometry))
 
     def _on_island_load_changed(self, _wv, event):
@@ -1426,6 +1495,8 @@ class PodcastMiniPlayer(Adw.Application):
         return False
 
     def _schedule_poll(self):
+        if self._shutting_down:
+            return False
         if self.poll_in_flight:
             return True
         self.poll_in_flight = True
@@ -1458,6 +1529,8 @@ class PodcastMiniPlayer(Adw.Application):
 
     def _apply_poll_result(self, data):
         self.poll_in_flight = False
+        if self._shutting_down:
+            return False
         self.path = data["path"]
 
         if self.path:
@@ -1465,13 +1538,13 @@ class PodcastMiniPlayer(Adw.Application):
             self.last_device = data["device"]
             track = data["track"]
             self.current_item_path = track.get("Item", "")
+            player_name = data.get("player_name", "")
             title = track.get("Title", "") or player_name or "iPhone Media"
             artist = track.get("Artist", "") or "AirPlay & Bluetooth"
             album = track.get("Album", "")
             duration = track.get("Duration", 0)
             position = data["position"]
             status = data["status"] or "Connected"
-            player_name = data.get("player_name", "")
 
             self.is_playing = status.lower() == "playing"
             self.last_title = title
@@ -1520,4 +1593,10 @@ class PodcastMiniPlayer(Adw.Application):
 
 
 if __name__ == "__main__":
-    PodcastMiniPlayer().run()
+    try:
+        ctypes.CDLL("libc.so.6").prctl(15, b"linux-airplay\0", 0, 0, 0)
+    except Exception:
+        pass
+    GLib.set_prgname("linux-airplay")
+    GLib.set_application_name("Linux AirPlay")
+    PodcastMiniPlayer().run(sys.argv)
